@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FDF3F6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Appointments">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<title>Appointments</title>
+</head>
+<body>
+
+<!-- Icons -->
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4M8 14h3M8 17h6"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 6 8-6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-place" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.3A7 7 0 0 0 5 9.7C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.7" r="2.5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5"/><path d="M15.5 5.5v-.5A2 2 0 0 0 13.5 3H5.5A2.5 2.5 0 0 0 3 5.5v8a2 2 0 0 0 2 2h.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<!-- Lock screen -->
+<section id="lock">
+  <div class="lock-box">
+    <img src="icon-192.png" alt="" class="lock-icon">
+    <h1>Appointments</h1>
+    <p id="lock-msg">Enter your passcode</p>
+    <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="Passcode">
+    <input id="pin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="Repeat passcode" hidden>
+    <button id="pin-go" class="btn primary">Unlock</button>
+    <p id="lock-err" class="err" role="alert"></p>
+    <button id="restore-first" class="link" hidden>Restore from a backup file</button>
+  </div>
+</section>
+
+<!-- Main app -->
+<div id="main" class="shell" hidden>
+  <header class="top">
+    <div>
+      <h1 id="title">Appointments</h1>
+      <p class="subtitle">Private • Stored on this iPhone only</p>
+    </div>
+    <button id="btn-add" class="add-btn" aria-label="Add appointment"><svg class="ico"><use href="#i-plus"/></svg></button>
+  </header>
+
+  <main>
+    <!-- Appointments -->
+    <section id="tab-appointments" class="tab">
+      <div class="card">
+        <div class="search">
+          <svg class="ico"><use href="#i-search"/></svg>
+          <input id="q" type="search" placeholder="Search name, place, claim…" aria-label="Search appointments" autocomplete="off">
+          <button id="q-clear" class="x-btn" aria-label="Clear search" hidden><svg class="ico"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="filters">
+          <select id="f-spec" aria-label="Filter by specialist"><option value="">All specialists</option></select>
+          <select id="f-time" aria-label="Filter by date">
+            <option value="">All dates</option>
+            <option value="upcoming">Upcoming</option>
+            <option value="past">Past</option>
+          </select>
+          <select id="f-claim" aria-label="Filter by claim number">
+            <option value="">Any claim</option>
+            <option value="yes">Has claim</option>
+            <option value="no">No claim</option>
+          </select>
+        </div>
+        <div class="filter-meta">
+          <span id="count" role="status"></span>
+          <button id="f-reset" class="link" hidden>Reset filters</button>
+        </div>
+      </div>
+
+      <div id="banner" class="banner" hidden>
+        <p id="banner-text"></p>
+        <div>
+          <button id="banner-export" class="link">Export now</button>
+          <button id="banner-later" class="link">Later</button>
+        </div>
+      </div>
+
+      <ul id="list" class="list"></ul>
+      <p id="no-match" class="empty small-empty" hidden>No appointments match your search or filters.</p>
+      <div id="empty" class="empty" hidden>
+        <svg class="ico big"><use href="#i-calendar"/></svg>
+        <h2>No appointments yet</h2>
+        <p>Find past appointments in the Hotmail inbox, or tap + to add one yourself.</p>
+        <button id="empty-scan" class="btn primary">Go to Inbox Scan</button>
+      </div>
+    </section>
+
+    <!-- Inbox Scan -->
+    <section id="tab-scan" class="tab" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Hotmail</h2>
+          <span id="mail-pill" class="pill"></span>
+        </div>
+        <p id="mail-text" class="muted"></p>
+        <button id="scan-connect" class="btn primary wide">Connect Hotmail</button>
+        <div id="scan-buttons" hidden>
+          <div class="btn-row">
+            <button id="scan-new" class="btn primary">Check new emails</button>
+            <button id="scan-full" class="btn">Full past scan</button>
+          </div>
+          <p class="muted small">Full past scan goes back 3 years and can take a few minutes. Keep the app open.</p>
+        </div>
+        <div id="progress" hidden>
+          <div id="progress-bar" class="bar" role="progressbar" aria-label="Scan progress" aria-valuemin="0" aria-valuemax="100"><div id="progress-fill"></div></div>
+          <p id="progress-text" class="muted small"></p>
+        </div>
+      </div>
+
+      <h2 class="section">Emails to review <span id="review-count" class="count">0</span></h2>
+      <ul id="review" class="list"></ul>
+      <p id="review-empty" class="empty small-empty">Nothing to review. Emails that look like appointments or claims will appear here.</p>
+    </section>
+
+    <!-- Settings -->
+    <section id="tab-settings" class="tab" hidden>
+      <div class="card privacy">
+        <h2><svg class="ico"><use href="#i-lock"/></svg> Your privacy</h2>
+        <ul>
+          <li>Everything is stored on this iPhone only, encrypted with your passcode.</li>
+          <li>No server, no cloud AI and no tracking.</li>
+          <li>The app can read your Hotmail, but it can’t send, change or delete anything.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>Passcode lock</h2>
+        <p class="muted">The app locks itself after 2 minutes in the background.</p>
+        <button id="s-lock" class="btn wide">Lock now</button>
+      </div>
+
+      <div class="card">
+        <h2>Backup</h2>
+        <p id="backup-text" class="muted"></p>
+        <div class="btn-row">
+          <button id="s-export" class="btn primary">Export backup</button>
+          <button id="s-import" class="btn">Restore</button>
+        </div>
+        <p class="muted small">The file is encrypted and opens with your passcode. Save it in Files and don’t share it.</p>
+      </div>
+
+      <div class="card">
+        <h2>Hotmail</h2>
+        <p id="s-mail-text" class="muted"></p>
+        <div class="btn-row">
+          <button id="s-connect" class="btn">Connect Hotmail</button>
+          <button id="s-signout" class="btn danger" hidden>Sign out</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Add to Home Screen</h2>
+        <ol>
+          <li>Open this page in Safari.</li>
+          <li>Tap <strong>Share</strong> (the square with an arrow).</li>
+          <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+        </ol>
+        <p class="muted small">Always open the app from its icon. Removing the icon also removes the data, so export a backup first.</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Main">
+    <button data-tab="appointments"><svg class="ico"><use href="#i-calendar"/></svg>Appointments</button>
+    <button data-tab="scan"><svg class="ico"><use href="#i-mail"/></svg>Inbox Scan<span id="badge" class="badge" hidden></span></button>
+    <button data-tab="settings"><svg class="ico"><use href="#i-settings"/></svg>Settings</button>
+  </nav>
+</div>
+
+<input id="s-file" type="file" accept=".json,application/json" hidden>
+
+<!-- Add / edit sheet -->
+<dialog id="edit" class="sheet" aria-labelledby="edit-title">
+  <div class="sheet-head">
+    <h2 id="edit-title">Appointment</h2>
+    <button id="e-cancel" class="x-btn" aria-label="Close"><svg class="ico"><use href="#i-close"/></svg></button>
+  </div>
+  <form id="edit-form" method="dialog">
+    <p id="edit-flag" class="flag" hidden></p>
+    <div class="row2">
+      <label>Date <input id="e-date" type="date" required></label>
+      <label>Time (optional) <input id="e-time" type="time"></label>
+    </div>
+    <label>Place <input id="e-place" list="dl-place" autocomplete="off" placeholder="e.g. hospital or clinic"></label>
+    <label>Specialist <input id="e-spec" list="dl-spec" autocomplete="off" placeholder="e.g. Dr Jane Smith"></label>
+    <label>Claim number <input id="e-claim" autocomplete="off" autocapitalize="characters"></label>
+    <label>Note <textarea id="e-note" rows="3" placeholder="e.g. X-ray recommended"></textarea></label>
+    <a id="e-link" class="link" target="_blank" rel="noopener noreferrer" hidden>Open the original email</a>
+    <button type="submit" id="e-save" class="btn primary wide">Save</button>
+    <button type="button" id="e-del" class="btn danger wide">Delete appointment</button>
+  </form>
+  <datalist id="dl-place"></datalist>
+  <datalist id="dl-spec"></datalist>
+</dialog>
+
+<!-- Confirm dialog -->
+<dialog id="confirm" class="confirm" aria-labelledby="confirm-msg">
+  <p id="confirm-msg"></p>
+  <div class="btn-row">
+    <button id="confirm-no" class="btn">Cancel</button>
+    <button id="confirm-yes" class="btn primary"></button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden><span id="toast-text"></span><button id="toast-undo" hidden>Undo</button></div>
+
+<script src="config.js"></script>
+<script src="parser.js"></script>
+<script src="store.js"></script>
+<script src="auth.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
